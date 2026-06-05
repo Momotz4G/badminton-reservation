@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  name          String
+  password      String
+  phone         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  reservations  Reservation[]
+}
+
+model Admin {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  password     String
+  role         String    @default("cashier")
+  phone        String?
+  shiftStart   String?
+  shiftEnd     String?
+  isActive     Boolean   @default(false)
+  lastActiveAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Court {
+  id                  String        @id @default(cuid())
+  name                String
+  description         String?
+  pricePerHour        Int
+  weekendPricePerHour Int?
+  image               String?
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  reservations        Reservation[]
+}
+
+model AddOn {
+  id           String             @id @default(cuid())
+  name         String
+  price        Int
+  stock        Int                @default(0)
+  category     String             @default("other") // equipment, refreshment, etc
+  unit         String             @default("item") // item, hour, etc
+  emoji        String?
+  image        String?
+  isFastCheckout Boolean          @default(false)
+  reservations ReservationAddOn[]
+  restockRequests RestockRequest[]
+}
+
+model ReservationAddOn {
+  id            String      @id @default(cuid())
+  reservationId String
+  addOnId       String
+  quantity      Int
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  addOn         AddOn       @relation(fields: [addOnId], references: [id])
+}
+
+model Reservation {
+  id             String             @id @default(cuid())
+  bookingCode    String?
+  courtId        String
+  userId         String?
+  guestName      String?
+  guestPhone     String?
+  guestEmail     String?
+  date           DateTime
+  startTime      String
+  endTime        String
+  duration       Int
+  totalPrice     Int
+  courtPrice     Int                @default(0)
+  addOnPrice     Int                @default(0)
+  status         String             @default("pending")
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  court          Court              @relation(fields: [courtId], references: [id])
+  user           User?              @relation(fields: [userId], references: [id])
+  payment        Payment?
+  addOns         ReservationAddOn[]
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  reservationId  String      @unique
+  amount         Int
+  status         String      @default("pending")
+  qrisCode       String?
+  checkoutUrl    String?
+  violetRefId    String?
+  paymentMethod  String      @default("qris")
+  transactionId  String?
+  paidAt         DateTime?
+  expiresAt      DateTime
+  whatsappSent   Boolean     @default(false)
+  whatsappSentAt DateTime?
+  invoiceNumber  String      @unique
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  reservation    Reservation @relation(fields: [reservationId], references: [id])
+}
+
+model Settings {
+  id              String   @id @default("global")
+  courtLayoutCols Int      @default(5)
+  courtLayoutRows Int      @default(1)
+  openTime        Int      @default(6)
+  closeTime       Int      @default(23)
+  exitPosition    String   @default("top")
+  facilities      String   @default("[]")
+  updatedAt       DateTime @updatedAt
+}
+
+model SpecialDate {
+  id        String   @id @default(cuid())
+  date      String   @unique // Format: YYYY-MM-DD
+  priceOverride Int? // Custom flat price for all courts
+  isClosed  Boolean  @default(false)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  category    String   // "restock", "operational", "other"
+  amount      Int
+  description String
+  date        DateTime @default(now())
+  recordedBy  String?  // Admin ID or name
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RestockRequest {
+  id            String   @id @default(cuid())
+  addonId       String
+  requestedQty  Int
+  actualCost    Int?     
+  proofImage    String?  
+  status        String   @default("pending_approval") 
+  requestedBy   String   
+  notes         String?  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  addon         AddOn    @relation(fields: [addonId], references: [id])
+}

@@ -1,0 +1,30 @@
+version: '3'
+
+services:
+  web:
+    build: .
+    container_name: badminton-app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/prisma/dev.db
+      # NextAuth v5 Configuration
+      - AUTH_SECRET=your_auth_secret_here
+      - AUTH_TRUST_HOST=true
+      - AUTH_URL=https://badminarena.stephanus-dev.online
+      - NEXTAUTH_URL=https://badminarena.stephanus-dev.online
+      - NEXTAUTH_SECRET=your_auth_secret_here
+      - NODE_ENV=production
+      - RESEND_API_KEY=your_resend_api_key_here
+      # Midtrans Payment Gateway
+      - MIDTRANS_CLIENT_KEY=your_midtrans_client_key_here
+      - MIDTRANS_SERVER_KEY=your_midtrans_server_key_here
+      - MIDTRANS_PRODUCTION=false
+    volumes:
+      # OPTIONAL: Persist the database file
+      # Map the local prisma folder to the container
+      - ./prisma:/app/prisma
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
